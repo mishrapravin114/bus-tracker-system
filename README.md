@@ -12,7 +12,10 @@ A real-time bus tracking system that sends WhatsApp notifications to parents abo
 - **Driver Interface**: Simple web app for bus drivers to start/stop trips
 - **Real-time GPS Tracking**: Location updates every 5 minutes
 - **WhatsApp Notifications**: Automated messages to parents
-- **Admin Dashboard**: Manage drivers, parents, and trips
+- **Principal/Staff Dashboard**: Comprehensive management interface with analytics
+- **Complaint Management**: Track and resolve parent complaints
+- **Revenue Analytics**: Monitor subscription revenue and growth
+- **Driver Analytics**: Performance metrics and ratings
 - **Payment System**: ₹300/month subscription per parent
 - **Responsive Design**: Works on mobile and desktop
 
@@ -23,11 +26,15 @@ bus-tracker/
 ├── frontend/          # React driver interface
 │   ├── src/
 │   │   ├── components/    # React components
+│   │   │   ├── StaffLogin.js      # Staff login component
+│   │   │   └── StaffDashboard.js  # Principal/Staff dashboard
 │   │   ├── contexts/      # Authentication context
 │   │   └── styles/        # CSS files
 │   └── package.json
 ├── backend/           # Python FastAPI backend
 │   ├── services/      # Business logic
+│   │   ├── staff_service.py       # Staff management
+│   │   └── complaint_service.py   # Complaint handling
 │   ├── database/      # Database models
 │   ├── utils/         # Utilities
 │   └── main.py        # FastAPI app
@@ -70,12 +77,31 @@ cd backend
 python -m alembic upgrade head
 ```
 
+### Create Default Accounts
+```bash
+# Create default driver
+cd backend
+python create_default_driver.py
+
+# Create default staff accounts
+python create_default_staff.py
+```
+
 ## 📱 Usage
 
+### Driver Interface
 1. **Driver**: Open the web app and click "Start Trip"
 2. **System**: Automatically tracks GPS every 5 minutes
 3. **Parents**: Receive WhatsApp messages with location updates
 4. **Admin**: Manage subscriptions and view trip history
+
+### Principal/Staff Dashboard
+1. **Login**: Use staff credentials to access dashboard
+2. **Overview**: View real-time statistics and analytics
+3. **Drivers**: Monitor driver performance and ratings
+4. **Complaints**: Manage and resolve parent complaints
+5. **Revenue**: Track subscription revenue and growth
+6. **Parents**: View parent information and subscriptions
 
 ## 💰 Pricing
 - ₹300/month per parent
@@ -91,8 +117,22 @@ python -m alembic upgrade head
 
 ## 🔐 Default Login Credentials
 
+### Driver
 **Phone:** `+919876543210`  
 **Password:** `password123`
+
+### Staff Accounts
+**Principal:**
+- Phone: `+919876543211`
+- Password: `principal123`
+
+**Admin:**
+- Phone: `+919876543212`
+- Password: `admin123`
+
+**Staff:**
+- Phone: `+919876543213`
+- Password: `staff123`
 
 ## 📊 Business Model
 
@@ -130,6 +170,10 @@ This project is licensed under the MIT License - see the LICENSE file for detail
 5. Open a Pull Request
 
 ## 📈 Roadmap
+- [x] Principal/Staff dashboard with analytics
+- [x] Complaint management system
+- [x] Revenue tracking and analytics
+- [x] Driver performance metrics
 - [ ] Mobile app for parents
 - [ ] Route optimization
 - [ ] Payment gateway integration

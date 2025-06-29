@@ -15,21 +15,29 @@ TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
 TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
 TWILIO_PHONE_NUMBER = os.getenv("TWILIO_PHONE_NUMBER")
 
-try:
-    from twilio.rest import Client
-    twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
-except ImportError:
-    twilio_client = None
+# Initialize Twilio client only if credentials are available
+twilio_client = None
+if TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN:
+    try:
+        from twilio.rest import Client
+        twilio_client = Client(TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN)
+        print("Twilio client initialized successfully")
+    except ImportError:
+        print("Twilio package not installed. WhatsApp notifications will be disabled.")
+else:
+    print("Twilio credentials not found. WhatsApp notifications will be disabled.")
 
 class WhatsAppService:
     def __init__(self):
         self.parent_service = ParentService()
         self.geolocator = Nominatim(user_agent="bus_tracker")
+        self.client = twilio_client
+        self.phone_number = TWILIO_PHONE_NUMBER
     
     async def send_location_update(self, trip_id: int, location_data: dict, db: Session = None):
         """Send location update to all subscribed parents"""
-        if not twilio_client:
-            print("Twilio client not configured. Skipping WhatsApp notification.")
+        if not self.client or not self.phone_number:
+            print("WhatsApp disabled. Skipping WhatsApp notification.")
             return
         
         # Get trip details
@@ -63,7 +71,8 @@ class WhatsAppService:
     
     async def send_trip_started_message(self, trip: Trip, db: Session):
         """Send trip started notification to parents"""
-        if not twilio_client:
+        if not self.client or not self.phone_number:
+            print("WhatsApp disabled. Skipping trip started notification.")
             return
         
         active_subscriptions = self.parent_service.get_active_subscriptions(db, trip.driver_id)
@@ -76,7 +85,8 @@ class WhatsAppService:
     
     async def send_trip_completed_message(self, trip: Trip, db: Session):
         """Send trip completed notification to parents"""
-        if not twilio_client:
+        if not self.client or not self.phone_number:
+            print("WhatsApp disabled. Skipping trip completed notification.")
             return
         
         active_subscriptions = self.parent_service.get_active_subscriptions(db, trip.driver_id)
@@ -89,13 +99,17 @@ class WhatsAppService:
     
     async def _send_whatsapp_message(self, phone: str, message: str, db: Session, trip_id: int, parent_id: int, message_type: str = "location_update"):
         """Send WhatsApp message using Twilio"""
+        if not self.client or not self.phone_number:
+            print(f"WhatsApp disabled - would send to {phone}: {message}")
+            return True  # Return True for demo purposes
+        
         try:
             # Format phone number for WhatsApp
             formatted_phone = f"whatsapp:+{phone.replace('+', '')}"
             
             # Send message via Twilio
-            twilio_message = twilio_client.messages.create(
-                from_=f"whatsapp:{TWILIO_PHONE_NUMBER}",
+            twilio_message = self.client.messages.create(
+                from_=f"whatsapp:{self.phone_number}",
                 body=message,
                 to=formatted_phone
             )
@@ -115,6 +129,7 @@ class WhatsAppService:
             
             print(f"WhatsApp message sent to {phone}: {message[:50]}...")
             
+            return True
         except Exception as e:
             print(f"Error sending WhatsApp message to {phone}: {str(e)}")
             
@@ -129,6 +144,8 @@ class WhatsAppService:
             
             db.add(notification_log)
             db.commit()
+            
+            return False
     
     async def _get_address_from_coordinates(self, latitude: float, longitude: float) -> str:
         """Get address from coordinates using geopy"""

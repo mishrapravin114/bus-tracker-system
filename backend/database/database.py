@@ -6,14 +6,17 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Database URL from environment variables
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", 
-    "postgresql://username:password@localhost:5432/bus_tracker"
-)
+# Database URL - Use SQLite for development
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./bus_tracker.db")
 
-# Create SQLAlchemy engine
-engine = create_engine(DATABASE_URL)
+# Create engine
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL, 
+        connect_args={"check_same_thread": False}
+    )
+else:
+    engine = create_engine(DATABASE_URL)
 
 # Create SessionLocal class
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

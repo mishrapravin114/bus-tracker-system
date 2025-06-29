@@ -25,29 +25,6 @@ const TripControl = () => {
   const [loading, setLoading] = useState(false);
   const locationIntervalRef = useRef(null);
 
-  const fetchActiveTrip = useCallback(async () => {
-    try {
-      const response = await axios.get('/trips/');
-      const activeTripData = response.data.find(trip => trip.status === 'active');
-      setActiveTrip(activeTripData);
-      
-      if (activeTripData) {
-        startLocationTracking();
-      }
-    } catch (error) {
-      console.error('Error fetching active trip:', error);
-    }
-  }, []);
-
-  useEffect(() => {
-    fetchActiveTrip();
-    return () => {
-      if (locationIntervalRef.current) {
-        clearInterval(locationIntervalRef.current);
-      }
-    };
-  }, [fetchActiveTrip]);
-
   const getCurrentLocation = () => {
     return new Promise((resolve, reject) => {
       if (!navigator.geolocation) {
@@ -77,7 +54,21 @@ const TripControl = () => {
     });
   };
 
-  const startLocationTracking = () => {
+  const updateLocationOnServer = useCallback(async (location) => {
+    if (!activeTrip) return;
+
+    try {
+      await axios.post(`/trips/${activeTrip.id}/location`, {
+        latitude: location.latitude,
+        longitude: location.longitude,
+        accuracy: location.accuracy
+      });
+    } catch (error) {
+      console.error('Error updating location on server:', error);
+    }
+  }, [activeTrip]);
+
+  const startLocationTracking = useCallback(() => {
     setIsTracking(true);
     setLocationError(null);
 
@@ -103,27 +94,34 @@ const TripControl = () => {
         setLocationError('Failed to update location.');
       }
     }, 300000); // 5 minutes
-  };
+  }, [updateLocationOnServer]);
+
+  const fetchActiveTrip = useCallback(async () => {
+    try {
+      const response = await axios.get('/trips/active');
+      if (response.data) {
+        setActiveTrip(response.data);
+        startLocationTracking();
+      }
+    } catch (error) {
+      console.error('Error fetching active trip:', error);
+    }
+  }, [startLocationTracking]);
+
+  useEffect(() => {
+    fetchActiveTrip();
+    return () => {
+      if (locationIntervalRef.current) {
+        clearInterval(locationIntervalRef.current);
+      }
+    };
+  }, [fetchActiveTrip]);
 
   const stopLocationTracking = () => {
     setIsTracking(false);
     if (locationIntervalRef.current) {
       clearInterval(locationIntervalRef.current);
       locationIntervalRef.current = null;
-    }
-  };
-
-  const updateLocationOnServer = async (location) => {
-    if (!activeTrip) return;
-
-    try {
-      await axios.post(`/trips/${activeTrip.id}/location`, {
-        latitude: location.latitude,
-        longitude: location.longitude,
-        accuracy: location.accuracy
-      });
-    } catch (error) {
-      console.error('Error updating location on server:', error);
     }
   };
 
